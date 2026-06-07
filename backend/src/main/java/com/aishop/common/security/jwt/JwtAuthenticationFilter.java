@@ -31,6 +31,8 @@ import java.util.Collections;
  * - GET /api/v1/recommendations/**
  * - GET /actuator/health
  * - /internal/v1/**
+ *
+ * 非白名单路径如果没有 Token，直接返回 401
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -52,9 +54,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
 
         String requestURI = request.getRequestURI();
+        String method = request.getMethod();
 
         // 白名单路径跳过认证
-        if (isPublicPath(requestURI, request.getMethod())) {
+        if (isPublicPath(requestURI, method)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -63,15 +66,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
 
         if (token == null) {
-            log.debug("No JWT token found for request: {} {}", request.getMethod(), requestURI);
-            filterChain.doFilter(request, response);
+            log.debug("No JWT token found for protected request: {} {}", method, requestURI);
+            // 非白名单路径无 Token 返回 401
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"success\":false,\"code\":\"UNAUTHORIZED\",\"message\":\"请先登录\"}");
             return;
         }
 
         // 验证 Token
         if (!jwtTokenProvider.validateAccessToken(token)) {
-            log.debug("Invalid JWT token for request: {} {}", request.getMethod(), requestURI);
-            filterChain.doFilter(request, response);
+            log.debug("Invalid JWT token for request: {} {}", method, requestURI);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"success\":false,\"code\":\"UNAUTHORIZED\",\"message\":\"Token无效或已过期\"}");
             return;
         }
 
@@ -87,6 +95,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (Exception e) {
             log.warn("Failed to parse JWT token: {}", e.getMessage());
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"success\":false,\"code\":\"UNAUTHORIZED\",\"message\":\"Token解析失败\"}");
+            return;
         }
 
         filterChain.doFilter(request, response);
