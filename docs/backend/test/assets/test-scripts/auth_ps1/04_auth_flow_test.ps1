@@ -96,7 +96,7 @@ $r1 = Invoke-Api -Url $REGISTER_URL -Body @{
 }
 
 Assert-Test -Name "F1.1 CUSTOMER 注册成功" -Condition ($r1.Success -and $r1.Response.success -eq $true) -Detail "username=$customerUser"
-$customerUserId = if ($r1.Success) { $r1.Response.data.user_id } else { $null }
+$customerUserId = if ($r1.Success) { $r1.Response.data.userId } else { $null }
 Assert-Test -Name "F1.2 返回 userId" -Condition ($customerUserId -ne $null) -Detail "userId=$customerUserId"
 Assert-Test -Name "F1.3 返回 role=CUSTOMER" -Condition ($r1.Success -and $r1.Response.data.role -eq "CUSTOMER") -Detail "role=$($r1.Response.data.role)"
 Assert-Test -Name "F1.4 userId 以 u 开头" -Condition ($customerUserId -and $customerUserId.StartsWith("u")) -Detail "userId=$customerUserId"
@@ -113,16 +113,15 @@ $l1 = Invoke-Api -Url $LOGIN_URL -Body @{
 
 Assert-Test -Name "F2.1 用户名登录成功" -Condition ($l1.Success -and $l1.Response.success -eq $true) -Detail "account=$customerUser"
 
-$accessToken = if ($l1.Success) { $l1.Response.data.access_token } else { $null }
-$refreshToken = if ($l1.Success) { $l1.Response.data.refresh_token } else { $null }
-$expiresIn = if ($l1.Success) { $l1.Response.data.expires_in } else { $null }
+$accessToken = if ($l1.Success) { $l1.Response.data.accessToken } else { $null }
+$refreshToken = if ($l1.Success) { $l1.Response.data.refreshToken } else { $null }
+$expiresIn = if ($l1.Success) { $l1.Response.data.expiresIn } else { $null }
 
-Assert-Test -Name "F2.2 返回 access_token" -Condition ($accessToken -ne $null) -Detail "长度=$($accessToken.Length)"
-Assert-Test -Name "F2.3 返回 refresh_token" -Condition ($refreshToken -ne $null) -Detail "长度=$($refreshToken.Length)"
-# LoginResponse 中没有 tokenType 字段，所以不检查 token_type
-Assert-Test -Name "F2.4 expires_in = 7200" -Condition ($expiresIn -eq 7200) -Detail "expires_in=$expiresIn"
+Assert-Test -Name "F2.2 返回 accessToken" -Condition ($accessToken -ne $null) -Detail "长度=$($accessToken.Length)"
+Assert-Test -Name "F2.3 返回 refreshToken" -Condition ($refreshToken -ne $null) -Detail "长度=$($refreshToken.Length)"
+Assert-Test -Name "F2.4 expiresIn = 7200" -Condition ($expiresIn -eq 7200) -Detail "expiresIn=$expiresIn"
 Assert-Test -Name "F2.5 返回用户信息" -Condition ($l1.Success -and $l1.Response.data.user -ne $null) -Detail "user=$($l1.Response.data.user | ConvertTo-Json -Compress)"
-Assert-Test -Name "F2.6 用户信息中 userId 匹配" -Condition ($l1.Success -and $l1.Response.data.user.user_id -eq $customerUserId) -Detail "userId=$customerUserId"
+Assert-Test -Name "F2.6 用户信息中 userId 匹配" -Condition ($l1.Success -and $l1.Response.data.user.userId -eq $customerUserId) -Detail "userId=$customerUserId"
 
 # ============================================
 # 场景 3: 使用手机号登录
@@ -135,11 +134,11 @@ $l2 = Invoke-Api -Url $LOGIN_URL -Body @{
 }
 
 Assert-Test -Name "F3.1 手机号登录成功" -Condition ($l2.Success -and $l2.Response.success -eq $true) -Detail "account=$customerPhone"
-Assert-Test -Name "F3.2 手机号登录返回相同 userId" -Condition ($l2.Success -and $l2.Response.data.user.user_id -eq $customerUserId) -Detail "userId=$customerUserId"
+Assert-Test -Name "F3.2 手机号登录返回相同 userId" -Condition ($l2.Success -and $l2.Response.data.user.userId -eq $customerUserId) -Detail "userId=$customerUserId"
 
 # ============================================
 # 场景 4: 使用 Token 访问登出接口
-# 注意：当前登出接口为简化实现，不验证 Token
+# 注意：登出接口受 Spring Security 保护
 # ============================================
 Write-Step "场景 4: 使用 Token 访问登出接口"
 
@@ -147,13 +146,13 @@ Write-Step "场景 4: 使用 Token 访问登出接口"
 $logoutWithToken = Invoke-Api -Url $LOGOUT_URL -Headers @{ "Authorization" = "Bearer $accessToken" }
 Assert-Test -Name "F4.1 携带有效 Token 登出成功" -Condition ($logoutWithToken.Success -and $logoutWithToken.Response.success -eq $true) -Detail ""
 
-# 不携带 Token 登出（简化实现，也返回成功）
+# 不携带 Token 登出（被 Security 拦截，返回 401）
 $logoutNoToken = Invoke-Api -Url $LOGOUT_URL
-Assert-Test -Name "F4.2 不携带 Token 登出（简化实现返回成功）" -Condition ($logoutNoToken.Success -and $logoutNoToken.Response.success -eq $true) -Detail "当前为简化实现"
+Assert-Test -Name "F4.2 不携带 Token 登出被拦截" -Condition ($logoutNoToken.Success -eq $false -and $logoutNoToken.StatusCode -eq 401) -Detail "statusCode=$($logoutNoToken.StatusCode)"
 
-# 携带无效 Token 登出（简化实现，也返回成功）
+# 携带无效 Token 登出（被 Security 拦截，返回 401）
 $logoutBadToken = Invoke-Api -Url $LOGOUT_URL -Headers @{ "Authorization" = "Bearer invalid.jwt.token" }
-Assert-Test -Name "F4.3 携带无效 Token 登出（简化实现返回成功）" -Condition ($logoutBadToken.Success -and $logoutBadToken.Response.success -eq $true) -Detail "当前为简化实现"
+Assert-Test -Name "F4.3 携带无效 Token 登出被拦截" -Condition ($logoutBadToken.Success -eq $false -and $logoutBadToken.StatusCode -eq 401) -Detail "statusCode=$($logoutBadToken.StatusCode)"
 
 # ============================================
 # 场景 5: 错误密码登录
@@ -227,7 +226,7 @@ $m1 = Invoke-Api -Url $REGISTER_URL -Body @{
 }
 
 Assert-Test -Name "F8.1 MERCHANT 注册成功" -Condition ($m1.Success -and $m1.Response.success -eq $true) -Detail "username=$merchantUser"
-$merchantUserId = if ($m1.Success) { $m1.Response.data.user_id } else { $null }
+$merchantUserId = if ($m1.Success) { $m1.Response.data.userId } else { $null }
 Assert-Test -Name "F8.2 MERCHANT 的 userId 以 m 开头" -Condition ($merchantUserId -and $merchantUserId.StartsWith("m")) -Detail "userId=$merchantUserId"
 Assert-Test -Name "F8.3 MERCHANT 的 role=MERCHANT" -Condition ($m1.Success -and $m1.Response.data.role -eq "MERCHANT") -Detail "role=$($m1.Response.data.role)"
 

@@ -76,11 +76,11 @@ def main():
     created_product_ids = []
     test_products = [
         {"name": f"查询测试耳机_{timestamp}", "description": "测试耳机",
-         "category_id": "c_headphone", "price": 199.99, "stock": 100, "tags": ["耳机"]},
+         "categoryId": "c_headphone", "price": 199.99, "stock": 100, "tags": ["耳机"]},
         {"name": f"查询测试手机_{timestamp}", "description": "测试手机",
-         "category_id": "c_phone", "price": 3999.00, "stock": 50, "tags": ["手机"]},
+         "categoryId": "c_phone", "price": 3999.00, "stock": 50, "tags": ["手机"]},
         {"name": f"查询测试电脑_{timestamp}", "description": "测试电脑",
-         "category_id": "c_computer", "price": 6999.00, "stock": 30, "tags": ["电脑"]}
+         "categoryId": "c_computer", "price": 6999.00, "stock": 30, "tags": ["电脑"]}
     ]
 
     for prod in test_products:
@@ -88,8 +88,8 @@ def main():
         if result.success and result.response and result.response.get("success"):
             data = result.response.get("data")
             if data:
-                # 后端返回 snake_case: product_id
-                pid = data.get("product_id")
+                # 后端返回 camelCase: productId
+                pid = data.get("productId")
                 created_product_ids.append(pid)
                 print(f"  ✅ 创建商品: {prod['name']} -> {pid}")
             else:
@@ -163,11 +163,11 @@ def main():
         if q4.success and q4.response and q4.response.get("success"):
             data = q4.response.get("data")
             if data:
-                # 后端返回 snake_case: name, category_id, price, stock, status
+                # 后端返回 camelCase: name, categoryId, price, stock, status
                 assert_test("TC-PQ004: 返回 name", bool(data.get("name")),
                             f"name={data.get('name')}")
-                assert_test("TC-PQ004: 返回 category_id", bool(data.get("category_id")),
-                            f"category_id={data.get('category_id')}")
+                assert_test("TC-PQ004: 返回 categoryId", bool(data.get("categoryId")),
+                            f"categoryId={data.get('categoryId')}")
                 assert_test("TC-PQ004: 返回 price", data.get("price") is not None,
                             f"price={data.get('price')}")
                 assert_test("TC-PQ004: 返回 stock", data.get("stock", -1) >= 0,

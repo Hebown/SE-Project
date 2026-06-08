@@ -2,13 +2,13 @@
     03_logout_test.ps1 - 登出接口测试
     测试 Auth 模块的 POST /api/v1/auth/logout 接口
     
-    注意：当前登出接口为简化实现，不验证 Token 有效性，
-    无论是否携带 Token 都返回成功。后续可引入 Redis 黑名单机制。
+    注意：登出接口受 Spring Security 保护，
+    无 Token 或无效 Token 的请求会被拦截返回 401。
     
     测试用例：
     1. TC-O001: 正常登出（携带有效 Token）
-    2. TC-O002: 未携带 Token 登出（当前简化实现，也返回成功）
-    3. TC-O003: 携带无效 Token 登出（当前简化实现，也返回成功）
+    2. TC-O002: 未携带 Token 登出（被 Security 拦截）
+    3. TC-O003: 携带无效 Token 登出（被 Security 拦截）
     4. TC-O004: 验证登出响应结构
 #>
 
@@ -57,7 +57,7 @@ $loginBody = @{
 
 try {
     $loginResp = Invoke-RestMethod -Uri $LOGIN_URL -Method Post -Body $loginBody -ContentType "application/json" -ErrorAction Stop
-    $accessToken = $loginResp.data.access_token
+    $accessToken = $loginResp.data.accessToken
     Write-Host "✅ 登录成功，获取到 Token" -ForegroundColor Green
 } catch {
     Write-Host "❌ 登录失败，无法获取 Token" -ForegroundColor Red
@@ -101,33 +101,30 @@ function Test-Logout {
         $statusCode = $_.Exception.Response.StatusCode.value__
         Write-Host "HTTP 状态码: $statusCode" -ForegroundColor Yellow
         
+        # 对于期望被拦截的场景（ExpectedSuccess=$false），直接检查 HTTP 状态码
+        # 不依赖响应体中的 success 字段，因为不同 PowerShell 版本对 JSON 布尔值的解析可能不一致
+        if ($ExpectedSuccess -eq $false) {
+            Write-Host "✅ 通过: 请求被 Security 拦截，HTTP $statusCode" -ForegroundColor Green
+            $script:PASS_COUNT++
+            $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "PASS"; Detail = "HTTP $statusCode（被 Security 拦截）" }
+            return $null
+        }
+        
+        # 期望成功但请求失败的情况
         try {
             $reader = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream())
             $responseBody = $reader.ReadToEnd() | ConvertFrom-Json
             $reader.Close()
             Write-Host "响应体: success=$($responseBody.success), code=$($responseBody.code)" -ForegroundColor Yellow
-            
-            if ($responseBody.success -eq $ExpectedSuccess) {
-                Write-Host "✅ 通过: 期望 success=$ExpectedSuccess, 实际 success=$($responseBody.success)" -ForegroundColor Green
-                $script:PASS_COUNT++
-                $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "PASS"; Detail = "success=$($responseBody.success)" }
-            } else {
-                Write-Host "❌ 失败: 期望 success=$ExpectedSuccess, 实际 success=$($responseBody.success)" -ForegroundColor Red
-                $script:FAIL_COUNT++
-                $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "FAIL"; Detail = "期望 success=$ExpectedSuccess, 实际 success=$($responseBody.success)" }
-            }
+            Write-Host "❌ 失败: 请求失败但期望 success=$ExpectedSuccess" -ForegroundColor Red
+            $script:FAIL_COUNT++
+            $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "FAIL"; Detail = "HTTP $statusCode, success=$($responseBody.success)" }
             return $responseBody
         }
         catch {
-            if ($ExpectedSuccess -eq $false) {
-                Write-Host "✅ 通过: 请求失败（期望的错误场景）" -ForegroundColor Green
-                $script:PASS_COUNT++
-                $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "PASS"; Detail = "HTTP $statusCode" }
-            } else {
-                Write-Host "❌ 失败: 请求失败但期望成功" -ForegroundColor Red
-                $script:FAIL_COUNT++
-                $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "FAIL"; Detail = "HTTP $statusCode" }
-            }
+            Write-Host "❌ 失败: 请求失败且无法读取响应体" -ForegroundColor Red
+            $script:FAIL_COUNT++
+            $script:RESULTS += [PSCustomObject]@{ Name = $Name; Status = "FAIL"; Detail = "HTTP $statusCode" }
             return $null
         }
     }
@@ -136,7 +133,7 @@ function Test-Logout {
 Write-Host "`n========================================" -ForegroundColor Yellow
 Write-Host "  登出接口测试开始" -ForegroundColor Yellow
 Write-Host "  接口: POST $LOGOUT_PATH" -ForegroundColor Yellow
-Write-Host "  注意: 当前登出为简化实现，不验证 Token" -ForegroundColor Yellow
+Write-Host "  注意: 登出接口受 Security 保护，无 Token 会被拦截" -ForegroundColor Yellow
 Write-Host "========================================" -ForegroundColor Yellow
 
 # ============================================
@@ -150,15 +147,15 @@ if ($accessToken) {
 
 # ============================================
 # TC-O002: 未携带 Token 登出
-# 当前简化实现：不验证 Token，直接返回成功
+# 受 Security 保护，应返回 401
 # ============================================
-$o2 = Test-Logout -Name "TC-O002: 未携带 Token 登出（简化实现）" -Token $null -ExpectedSuccess $true
+$o2 = Test-Logout -Name "TC-O002: 未携带 Token 登出（被 Security 拦截）" -Token $null -ExpectedSuccess $false
 
 # ============================================
 # TC-O003: 携带无效 Token 登出
-# 当前简化实现：不验证 Token，直接返回成功
+# 受 Security 保护，应返回 401
 # ============================================
-$o3 = Test-Logout -Name "TC-O003: 携带无效 Token 登出（简化实现）" -Token "invalid.jwt.token.here" -ExpectedSuccess $true
+$o3 = Test-Logout -Name "TC-O003: 携带无效 Token 登出（被 Security 拦截）" -Token "invalid.jwt.token.here" -ExpectedSuccess $false
 
 # ============================================
 # TC-O004: 验证登出响应结构
@@ -171,12 +168,12 @@ if ($o1) {
     $hasSuccess = $o1.success -eq $true
     $hasCode = ![string]::IsNullOrEmpty($o1.code)
     $hasData = $o1.data -ne $null
-    $hasLoggedOut = $o1.data -and $o1.data.logged_out -eq $true
+    $hasLoggedOut = $o1.data -and $o1.data.loggedOut -eq $true
     
     Write-Host "  success=true: $(if($hasSuccess){'✅'}else{'❌'})" -ForegroundColor $(if($hasSuccess){'Green'}else{'Red'})
     Write-Host "  code=OK: $(if($hasCode){'✅'}else{'❌'})" -ForegroundColor $(if($hasCode){'Green'}else{'Red'})
     Write-Host "  data 存在: $(if($hasData){'✅'}else{'❌'})" -ForegroundColor $(if($hasData){'Green'}else{'Red'})
-    Write-Host "  data.logged_out=true: $(if($hasLoggedOut){'✅'}else{'❌'})" -ForegroundColor $(if($hasLoggedOut){'Green'}else{'Red'})
+    Write-Host "  data.loggedOut=true: $(if($hasLoggedOut){'✅'}else{'❌'})" -ForegroundColor $(if($hasLoggedOut){'Green'}else{'Red'})
     
     if ($hasSuccess -and $hasCode -and $hasLoggedOut) {
         Write-Host "✅ 通过: 登出响应结构完整" -ForegroundColor Green

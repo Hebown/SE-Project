@@ -93,11 +93,11 @@ def main():
     p1 = client.post("/api/v1/merchant/products", {
         "name": f"测试商品_完整字段_{timestamp}",
         "description": "这是一个完整的商品描述",
-        "category_id": "c_headphone",
+        "categoryId": "c_headphone",
         "price": 299.00,
         "stock": 100,
         "tags": ["蓝牙", "降噪"],
-        "image_urls": ["https://example.com/img/1.jpg", "https://example.com/img/2.jpg"]
+        "imageUrls": ["https://example.com/img/1.jpg", "https://example.com/img/2.jpg"]
     }, headers=headers)
 
     assert_test("TC-PC001: 创建成功",
@@ -107,25 +107,25 @@ def main():
     if p1.success and p1.response and p1.response.get("success"):
         data = p1.response.get("data")
         if data:
-            # 后端返回 snake_case: product_id
-            product_id1 = data.get("product_id")
+            # 后端返回 camelCase: productId
+            product_id1 = data.get("productId")
 
-    assert_test("TC-PC001: 返回 product_id", product_id1 is not None,
-                f"product_id={product_id1}")
-    assert_test("TC-PC001: product_id 以 p 开头",
+    assert_test("TC-PC001: 返回 productId", product_id1 is not None,
+                f"productId={product_id1}")
+    assert_test("TC-PC001: productId 以 p 开头",
                 product_id1 is not None and product_id1.startswith("p"),
-                f"product_id={product_id1}")
+                f"productId={product_id1}")
 
     if p1.success and p1.response and p1.response.get("success"):
         data = p1.response.get("data")
         if data:
-            # 后端返回 snake_case: status, vector_index_status
+            # 后端返回 camelCase: status, vectorIndexStatus
             assert_test("TC-PC001: 返回 status=ON_SALE",
                         data.get("status") == "ON_SALE",
                         f"status={data.get('status')}")
-            assert_test("TC-PC001: 返回 vector_index_status",
-                        data.get("vector_index_status") == "PENDING",
-                        f"vector_index_status={data.get('vector_index_status')}")
+            assert_test("TC-PC001: 返回 vectorIndexStatus",
+                        data.get("vectorIndexStatus") == "PENDING",
+                        f"vectorIndexStatus={data.get('vectorIndexStatus')}")
 
     # ============================================
     # TC-PC002: 正常创建商品（仅必填字段）
@@ -137,7 +137,7 @@ def main():
     p2 = client.post("/api/v1/merchant/products", {
         "name": f"测试商品_必填字段_{timestamp}",
         "description": "仅必填字段测试",
-        "category_id": "c_phone",
+        "categoryId": "c_phone",
         "price": 3999.00,
         "stock": 50
     }, headers=headers)
@@ -149,10 +149,10 @@ def main():
     if p2.success and p2.response and p2.response.get("success"):
         data = p2.response.get("data")
         if data:
-            # 后端返回 snake_case: product_id
-            product_id2 = data.get("product_id")
-    assert_test("TC-PC002: 返回 product_id", product_id2 is not None,
-                f"product_id={product_id2}")
+            # 后端返回 camelCase: productId
+            product_id2 = data.get("productId")
+    assert_test("TC-PC002: 返回 productId", product_id2 is not None,
+                f"productId={product_id2}")
 
     # ============================================
     # TC-PC003: 名称为空
@@ -164,7 +164,7 @@ def main():
     p3 = client.post("/api/v1/merchant/products", {
         "name": "",
         "description": "名称为空",
-        "category_id": "c_accessory",
+        "categoryId": "c_accessory",
         "price": 10.00,
         "stock": 10
     }, headers=headers)
@@ -188,7 +188,7 @@ def main():
     p4 = client.post("/api/v1/merchant/products", {
         "name": f"零价格商品_{timestamp}",
         "description": "价格为零",
-        "category_id": "c_accessory",
+        "categoryId": "c_accessory",
         "price": 0,
         "stock": 10
     }, headers=headers)
@@ -207,7 +207,7 @@ def main():
     p5 = client.post("/api/v1/merchant/products", {
         "name": f"负库存商品_{timestamp}",
         "description": "库存为负",
-        "category_id": "c_accessory",
+        "categoryId": "c_accessory",
         "price": 10.00,
         "stock": -5
     }, headers=headers)
@@ -226,7 +226,7 @@ def main():
     p6 = client.post("/api/v1/merchant/products", {
         "name": f"无Token商品_{timestamp}",
         "description": "无Token测试",
-        "category_id": "c_accessory",
+        "categoryId": "c_accessory",
         "price": 10.00,
         "stock": 10
     })
@@ -245,7 +245,7 @@ def main():
     p7 = client.post("/api/v1/merchant/products", {
         "name": f"顾客创建商品_{timestamp}",
         "description": "顾客尝试创建商品",
-        "category_id": "c_accessory",
+        "categoryId": "c_accessory",
         "price": 10.00,
         "stock": 10
     }, headers=customer_headers)

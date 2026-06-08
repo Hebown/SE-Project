@@ -40,8 +40,8 @@ $registerBody = @{
 
 try {
     $regResp = Invoke-RestMethod -Uri $REGISTER_URL -Method Post -Body $registerBody -ContentType "application/json" -ErrorAction Stop
-    Write-Host "✅ 测试用户注册成功: username=$testUsername, userId=$($regResp.data.user_id)" -ForegroundColor Green
-    $testUserId = $regResp.data.user_id
+    Write-Host "✅ 测试用户注册成功: username=$testUsername, userId=$($regResp.data.userId)" -ForegroundColor Green
+    $testUserId = $regResp.data.userId
 } catch {
     Write-Host "❌ 测试用户注册失败，后续登录测试可能受影响" -ForegroundColor Red
     $testUserId = $null
@@ -128,17 +128,17 @@ $l1 = Test-Step -Name "TC-L001: 使用用户名正常登录" -Body @{
 } -ExpectedSuccess $true
 
 # 验证 Token 格式
-if ($l1 -and $l1.data -and $l1.data.access_token) {
-    $token = $l1.data.access_token
+if ($l1 -and $l1.data -and $l1.data.accessToken) {
+    $token = $l1.data.accessToken
     $tokenParts = $token.Split('.')
     if ($tokenParts.Count -eq 3) {
         Write-Host "  ✅ Token 格式正确（JWT 三段式）" -ForegroundColor Green
     } else {
         Write-Host "  ⚠ Token 格式异常，不是标准 JWT" -ForegroundColor Yellow
     }
-    Write-Host "  过期时间: $($l1.data.expires_in) 秒" -ForegroundColor Gray
+    Write-Host "  过期时间: $($l1.data.expiresIn) 秒" -ForegroundColor Gray
     if ($l1.data.user) {
-        Write-Host "  用户信息: userId=$($l1.data.user.user_id), username=$($l1.data.user.username), role=$($l1.data.user.role)" -ForegroundColor Gray
+        Write-Host "  用户信息: userId=$($l1.data.user.userId), username=$($l1.data.user.username), role=$($l1.data.user.role)" -ForegroundColor Gray
     }
 }
 
@@ -181,25 +181,25 @@ if ($l1 -and $l1.data) {
     Write-Host "▶ TC-L006: 验证 Token 格式和响应结构" -ForegroundColor Cyan
     Write-Host "========================================" -ForegroundColor Cyan
     
-    $hasAccessToken = ![string]::IsNullOrEmpty($l1.data.access_token)
-    $hasRefreshToken = ![string]::IsNullOrEmpty($l1.data.refresh_token)
-    $hasExpiresIn = $l1.data.expires_in -gt 0
+    $hasAccessToken = ![string]::IsNullOrEmpty($l1.data.accessToken)
+    $hasRefreshToken = ![string]::IsNullOrEmpty($l1.data.refreshToken)
+    $hasExpiresIn = $l1.data.expiresIn -gt 0
     $hasUserInfo = $l1.data.user -ne $null
     
     # 验证 JWT 格式（三段式）
-    $token = $l1.data.access_token
+    $token = $l1.data.accessToken
     $isValidJwt = ($token.Split('.').Count -eq 3)
     
     # 验证用户信息字段
-    $hasUserId = $l1.data.user -and ![string]::IsNullOrEmpty($l1.data.user.user_id)
+    $hasUserId = $l1.data.user -and ![string]::IsNullOrEmpty($l1.data.user.userId)
     $hasUsername = $l1.data.user -and ![string]::IsNullOrEmpty($l1.data.user.username)
     $hasRole = $l1.data.user -and ![string]::IsNullOrEmpty($l1.data.user.role)
     
-    Write-Host "  access_token: $(if($hasAccessToken){'✅'}else{'❌'})" -ForegroundColor $(if($hasAccessToken){'Green'}else{'Red'})
-    Write-Host "  refresh_token: $(if($hasRefreshToken){'✅'}else{'❌'})" -ForegroundColor $(if($hasRefreshToken){'Green'}else{'Red'})
+    Write-Host "  accessToken: $(if($hasAccessToken){'✅'}else{'❌'})" -ForegroundColor $(if($hasAccessToken){'Green'}else{'Red'})
+    Write-Host "  refreshToken: $(if($hasRefreshToken){'✅'}else{'❌'})" -ForegroundColor $(if($hasRefreshToken){'Green'}else{'Red'})
     Write-Host "  JWT 格式: $(if($isValidJwt){'✅'}else{'❌'})" -ForegroundColor $(if($isValidJwt){'Green'}else{'Red'})
-    Write-Host "  expires_in: $(if($hasExpiresIn){'✅'}else{'❌'})" -ForegroundColor $(if($hasExpiresIn){'Green'}else{'Red'})
-    Write-Host "  user.user_id: $(if($hasUserId){'✅'}else{'❌'})" -ForegroundColor $(if($hasUserId){'Green'}else{'Red'})
+    Write-Host "  expiresIn: $(if($hasExpiresIn){'✅'}else{'❌'})" -ForegroundColor $(if($hasExpiresIn){'Green'}else{'Red'})
+    Write-Host "  user.userId: $(if($hasUserId){'✅'}else{'❌'})" -ForegroundColor $(if($hasUserId){'Green'}else{'Red'})
     Write-Host "  user.username: $(if($hasUsername){'✅'}else{'❌'})" -ForegroundColor $(if($hasUsername){'Green'}else{'Red'})
     Write-Host "  user.role: $(if($hasRole){'✅'}else{'❌'})" -ForegroundColor $(if($hasRole){'Green'}else{'Red'})
     

@@ -148,7 +148,8 @@ class ApiClient:
         if resp.success and resp.response and resp.response.get("success"):
             data = resp.response.get("data")
             if data:
-                return data.get("access_token")
+                # 后端返回 camelCase: accessToken
+                return data.get("accessToken")
         return None
 
     def make_auth_headers(self, token: str) -> dict:

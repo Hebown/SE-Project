@@ -101,11 +101,11 @@ def main():
 
     product_defs = [
         {"name": f"更新测试商品_{timestamp}", "description": "用于更新测试",
-         "category_id": "c_accessory", "price": 88.88, "stock": 200},
+         "categoryId": "c_accessory", "price": 88.88, "stock": 200},
         {"name": f"下架测试商品_{timestamp}", "description": "用于下架测试",
-         "category_id": "c_accessory", "price": 66.66, "stock": 150},
+         "categoryId": "c_accessory", "price": 66.66, "stock": 150},
         {"name": f"补货测试商品_{timestamp}", "description": "用于补货测试",
-         "category_id": "c_accessory", "price": 55.55, "stock": 100}
+         "categoryId": "c_accessory", "price": 55.55, "stock": 100}
     ]
 
     p1 = client.post("/api/v1/merchant/products", product_defs[0], headers=headers_a)
@@ -113,15 +113,15 @@ def main():
     p3 = client.post("/api/v1/merchant/products", product_defs[2], headers=headers_a)
 
     if p1.success and p1.response and p1.response.get("success"):
-        update_product_id = p1.response.get("data", {}).get("product_id")
+        update_product_id = p1.response.get("data", {}).get("productId")
         print(f"  ✅ 创建更新测试商品: {update_product_id}")
 
     if p2.success and p2.response and p2.response.get("success"):
-        off_sale_product_id = p2.response.get("data", {}).get("product_id")
+        off_sale_product_id = p2.response.get("data", {}).get("productId")
         print(f"  ✅ 创建下架测试商品: {off_sale_product_id}")
 
     if p3.success and p3.response and p3.response.get("success"):
-        restock_product_id = p3.response.get("data", {}).get("product_id")
+        restock_product_id = p3.response.get("data", {}).get("productId")
         print(f"  ✅ 创建补货测试商品: {restock_product_id}")
 
     print("\n" + "=" * 40)
@@ -163,7 +163,7 @@ def main():
     if update_product_id:
         u3 = client.patch(f"/api/v1/merchant/products/{update_product_id}", {
             "tags": ["新标签1", "新标签2"],
-            "image_urls": ["https://example.com/images/new1.jpg"]
+            "imageUrls": ["https://example.com/images/new1.jpg"]
         }, headers=headers_a)
         assert_test("TC-PU003: 更新标签和图片成功",
                     u3.success and u3.response and u3.response.get("success") is True, "")
@@ -205,9 +205,9 @@ def main():
                 assert_test("TC-PO001: 下架后 status=OFF_SALE",
                             data.get("status") == "OFF_SALE",
                             f"status={data.get('status')}")
-                assert_test("TC-PO001: 返回 vector_index_status",
-                            data.get("vector_index_status") == "DELETE_PENDING",
-                            f"vector_index_status={data.get('vector_index_status')}")
+                assert_test("TC-PO001: 返回 vectorIndexStatus",
+                            data.get("vectorIndexStatus") == "DELETE_PENDING",
+                            f"vectorIndexStatus={data.get('vectorIndexStatus')}")
     else:
         assert_test("TC-PO001: 下架商品（跳过）", False, "前置条件不满足：无商品ID")
 
@@ -253,17 +253,14 @@ def main():
         if r1.success and r1.response and r1.response.get("success"):
             data = r1.response.get("data")
             if data:
-                # 注意：后端补货接口返回的 stock 是补货前的旧值（JPA 缓存问题）
-                # 实际数据库已更新，但响应中返回的是旧值
-                # 这里验证返回的 stock 等于补货前的值（匹配后端实际行为）
+                # 后端返回 camelCase: productId, stock
                 returned_stock = data.get("stock")
                 assert_test("TC-PR001: 补货响应返回 stock",
                             returned_stock is not None,
                             f"stock={returned_stock}")
-                # 后端返回 snake_case: product_id
-                assert_test("TC-PR001: 返回 product_id",
-                            data.get("product_id") == restock_product_id,
-                            f"product_id={data.get('product_id')}")
+                assert_test("TC-PR001: 返回 productId",
+                            data.get("productId") == restock_product_id,
+                            f"productId={data.get('productId')}")
 
                 # 通过查询详情验证库存确实增加了
                 after = client.get(f"/api/v1/products/{restock_product_id}")

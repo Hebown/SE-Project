@@ -77,7 +77,7 @@ def main():
     if r1.success and r1.response and r1.response.get("success"):
         data = r1.response.get("data")
         if data:
-            merchant_user_id = data.get("user_id")
+            merchant_user_id = data.get("userId")
 
     assert_test("F1.2 返回 userId", merchant_user_id is not None,
                 f"userId={merchant_user_id}")
@@ -104,11 +104,11 @@ def main():
     p1 = client.post("/api/v1/merchant/products", {
         "name": f"流程测试耳机_{timestamp}",
         "description": "高品质降噪蓝牙耳机",
-        "category_id": "c_headphone",
+        "categoryId": "c_headphone",
         "price": 299.00,
         "stock": 200,
         "tags": ["蓝牙", "降噪"],
-        "image_urls": ["https://example.com/img/earphone1.jpg",
+        "imageUrls": ["https://example.com/img/earphone1.jpg",
                        "https://example.com/img/earphone2.jpg"]
     }, headers=headers)
 
@@ -118,12 +118,12 @@ def main():
     if p1.success and p1.response and p1.response.get("success"):
         data = p1.response.get("data")
         if data:
-            id1 = data.get("product_id")
+            id1 = data.get("productId")
 
-    assert_test("F2.2 返回 product_id", id1 is not None, f"product_id={id1}")
-    assert_test("F2.3 product_id 以 p 开头",
+    assert_test("F2.2 返回 productId", id1 is not None, f"productId={id1}")
+    assert_test("F2.3 productId 以 p 开头",
                 id1 is not None and id1.startswith("p"),
-                f"product_id={id1}")
+                f"productId={id1}")
 
     if p1.success and p1.response and p1.response.get("success"):
         data = p1.response.get("data")
@@ -136,7 +136,7 @@ def main():
     p2 = client.post("/api/v1/merchant/products", {
         "name": f"流程测试手机_{timestamp}",
         "description": "旗舰智能手机",
-        "category_id": "c_phone",
+        "categoryId": "c_phone",
         "price": 5999.00,
         "stock": 50,
         "tags": ["5G", "旗舰"]
@@ -147,13 +147,13 @@ def main():
     if p2.success and p2.response and p2.response.get("success"):
         data = p2.response.get("data")
         if data:
-            id2 = data.get("product_id")
+            id2 = data.get("productId")
 
     # 商品3: 电脑
     p3 = client.post("/api/v1/merchant/products", {
         "name": f"流程测试电脑_{timestamp}",
         "description": "入门级笔记本电脑",
-        "category_id": "c_computer",
+        "categoryId": "c_computer",
         "price": 3999.00,
         "stock": 30
     }, headers=headers)
@@ -163,7 +163,7 @@ def main():
     if p3.success and p3.response and p3.response.get("success"):
         data = p3.response.get("data")
         if data:
-            id3 = data.get("product_id")
+            id3 = data.get("productId")
 
     print(f"  已创建商品: {id1}, {id2}, {id3}")
 
@@ -216,11 +216,11 @@ def main():
                             f"name={data.get('name')}")
                 assert_test("F4.3 返回商品描述", bool(data.get("description")), "")
                 assert_test("F4.4 返回分类信息",
-                            data.get("category_id") == "c_headphone",
-                            f"category_id={data.get('category_id')}")
+                            data.get("categoryId") == "c_headphone",
+                            f"categoryId={data.get('categoryId')}")
                 assert_test("F4.5 返回分类名称",
-                            data.get("category_name") == "耳机",
-                            f"category_name={data.get('category_name')}")
+                            data.get("categoryName") == "耳机",
+                            f"categoryName={data.get('categoryName')}")
                 assert_test("F4.6 返回价格",
                             data.get("price") == "299.00",
                             f"price={data.get('price')}")
@@ -237,13 +237,13 @@ def main():
                             len(data.get("tags", [])) >= 1,
                             f"tags={data.get('tags')}")
                 assert_test("F4.12 返回图片列表",
-                            len(data.get("image_urls", [])) == 2,
-                            f"imageCount={len(data.get('image_urls', []))}")
-                assert_test("F4.13 返回 detail_url",
-                            data.get("detail_url") == f"/api/v1/products/{id1}",
-                            f"detail_url={data.get('detail_url')}")
-                assert_test("F4.14 返回 created_at", data.get("created_at") is not None, "")
-                assert_test("F4.15 返回 updated_at", data.get("updated_at") is not None, "")
+                            len(data.get("imageUrls", [])) == 2,
+                            f"imageCount={len(data.get('imageUrls', []))}")
+                assert_test("F4.13 返回 detailUrl",
+                            data.get("detailUrl") == f"/api/v1/products/{id1}",
+                            f"detailUrl={data.get('detailUrl')}")
+                assert_test("F4.14 返回 createdAt", data.get("createdAt") is not None, "")
+                assert_test("F4.15 返回 updatedAt", data.get("updatedAt") is not None, "")
     else:
         assert_test("F4.1~F4.15 查询详情（跳过）", False, "前置条件不满足：无商品ID")
 
@@ -309,8 +309,8 @@ def main():
                             data.get("description") and "降噪蓝牙耳机" in data.get("description", ""),
                             f"desc={data.get('description')}")
                 assert_test("F6.6 PATCH 语义：分类未被覆盖",
-                            data.get("category_id") == "c_headphone",
-                            f"category_id={data.get('category_id')}")
+                            data.get("categoryId") == "c_headphone",
+                            f"categoryId={data.get('categoryId')}")
                 assert_test("F6.7 PATCH 语义：库存未被覆盖",
                             data.get("stock") == 200,
                             f"stock={data.get('stock')}")
@@ -341,15 +341,12 @@ def main():
             data = rest1.response.get("data")
             if data:
                 rest1_data = data
-                # 注意：后端补货接口返回的 stock 是补货前的旧值（JPA 缓存问题）
-                # 实际数据库已更新，但响应中返回的是旧值
-                # 这里验证返回的 stock 不为空
                 assert_test("F7.2 补货响应返回 stock",
                             data.get("stock") is not None,
                             f"stock={data.get('stock')}")
-                assert_test("F7.3 返回 product_id",
-                            data.get("product_id") == id3,
-                            f"product_id={data.get('product_id')}")
+                assert_test("F7.3 返回 productId",
+                            data.get("productId") == id3,
+                            f"productId={data.get('productId')}")
 
                 # 通过查询详情验证库存确实增加了
                 after1 = client.get(f"/api/v1/products/{id3}")
@@ -368,7 +365,6 @@ def main():
         if rest2.success and rest2.response and rest2.response.get("success"):
             data = rest2.response.get("data")
             if data:
-                # 验证返回的 stock 不为空
                 assert_test("F7.5 再次补货响应返回 stock",
                             data.get("stock") is not None,
                             f"stock={data.get('stock')}")
@@ -400,9 +396,9 @@ def main():
                 assert_test("F8.2 下架后 status=OFF_SALE",
                             data.get("status") == "OFF_SALE",
                             f"status={data.get('status')}")
-                assert_test("F8.3 返回 vector_index_status",
-                            data.get("vector_index_status") == "DELETE_PENDING",
-                            f"vector_index_status={data.get('vector_index_status')}")
+                assert_test("F8.3 返回 vectorIndexStatus",
+                            data.get("vectorIndexStatus") == "DELETE_PENDING",
+                            f"vectorIndexStatus={data.get('vectorIndexStatus')}")
 
         detail_after_off = client.get(f"/api/v1/products/{id2}")
         if detail_after_off.success and detail_after_off.response and detail_after_off.response.get("success"):
@@ -467,27 +463,27 @@ def main():
     print_step("场景 10: 验证商品 ID 格式和响应结构")
 
     if id1:
-        assert_test("F10.1 product_id 格式为 p+数字",
+        assert_test("F10.1 productId 格式为 p+数字",
                     bool(re.match(r"^p\d+$", id1)),
-                    f"product_id={id1}")
+                    f"productId={id1}")
 
     if p1.success and p1.response and p1.response.get("success"):
         data = p1.response.get("data")
         if data:
-            assert_test("F10.2 创建响应包含 product_id",
-                        bool(data.get("product_id")),
-                        f"product_id={data.get('product_id')}")
+            assert_test("F10.2 创建响应包含 productId",
+                        bool(data.get("productId")),
+                        f"productId={data.get('productId')}")
             assert_test("F10.3 创建响应包含 status",
                         bool(data.get("status")),
                         f"status={data.get('status')}")
-            assert_test("F10.4 创建响应包含 vector_index_status",
-                        bool(data.get("vector_index_status")),
-                        f"vector_index_status={data.get('vector_index_status')}")
+            assert_test("F10.4 创建响应包含 vectorIndexStatus",
+                        bool(data.get("vectorIndexStatus")),
+                        f"vectorIndexStatus={data.get('vectorIndexStatus')}")
 
     if rest1_data is not None:
-        assert_test("F10.5 补货响应包含 product_id",
-                    rest1_data.get("product_id") == id3,
-                    f"product_id={rest1_data.get('product_id')}")
+        assert_test("F10.5 补货响应包含 productId",
+                    rest1_data.get("productId") == id3,
+                    f"productId={rest1_data.get('productId')}")
         assert_test("F10.6 补货响应包含 stock",
                     rest1_data.get("stock", -1) >= 0,
                     f"stock={rest1_data.get('stock')}")
