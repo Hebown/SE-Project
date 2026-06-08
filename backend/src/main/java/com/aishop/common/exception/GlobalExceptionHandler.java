@@ -3,10 +3,12 @@ package com.aishop.common.exception;
 import com.aishop.common.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,6 +27,8 @@ import java.util.stream.Collectors;
  * - BusinessException → 根据 ErrorCode 映射到对应 HTTP 状态码
  * - MethodArgumentNotValidException → 400（@Valid 校验失败）
  * - MissingServletRequestPartException → 400（缺少请求参数）
+ * - MissingServletRequestParameterException → 400（缺少请求参数）
+ * - MissingRequestHeaderException → 403（缺少内部服务令牌等必需请求头）
  * - MultipartException → 400（文件上传异常，如空文件）
  * - MethodArgumentTypeMismatchException → 400（参数类型不匹配）
  * - HttpMessageNotReadableException → 400（请求体不可读）
@@ -35,6 +39,10 @@ import java.util.stream.Collectors;
  * - 增加 HttpMessageNotReadableException 处理（请求体 JSON 格式错误）
  * - 增加 MissingServletRequestParameterException 处理
  * - 未捕获异常增加完整堆栈日志
+ *
+ * 修复记录（2026-06-08 v3）：
+ * - 增加 MissingRequestHeaderException 处理，返回 403 FORBIDDEN
+ *   解决 InternalProductController 未携带 X-Internal-Token 时返回 500 的问题
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -80,6 +88,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(ApiResponse.fail(ErrorCode.INVALID_ARGUMENT.name(),
                         "缺少请求参数: " + exception.getParameterName()));
+    }
+
+    /**
+     * 捕获缺少必需请求头的异常（如 X-Internal-Token）
+     * 返回 403 Forbidden，与 InternalTokenFilter 的语义一致
+     */
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingHeaderException(MissingRequestHeaderException exception) {
+        log.warn("缺少必需请求头: {}", exception.getHeaderName());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.fail(ErrorCode.FORBIDDEN.name(),
+                        "缺少必需请求头: " + exception.getHeaderName()));
     }
 
     /**

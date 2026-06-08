@@ -8,6 +8,7 @@ import com.aishop.infrastructure.persistence.entity.ProductEntity;
 import com.aishop.infrastructure.persistence.entity.ProductImageEntity;
 import com.aishop.infrastructure.persistence.repository.ProductImageRepository;
 import com.aishop.infrastructure.persistence.repository.ProductRepository;
+import com.aishop.modules.internal.AiIndexNotifier;
 import com.aishop.modules.product.dto.CreateProductRequest;
 import com.aishop.modules.product.dto.ProductMutationResponse;
 import com.aishop.modules.product.dto.ProductResponse;
@@ -42,6 +43,7 @@ import java.util.stream.Collectors;
  * 3. 标签存储：以逗号分隔的字符串存入 tags 字段
  * 4. 下架为逻辑删除（修改 status = 'OFF_SALE'）
  * 5. 补货使用原子操作防止并发问题
+ * 6. AI 索引通知：商品创建/更新/下架后异步通知 AI Service 更新向量索引
  */
 @Service
 public class ProductService {
@@ -50,6 +52,7 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final AiIndexNotifier aiIndexNotifier;
 
     /**
      * 自增 ID 生成器，启动时从数据库最大 ID 初始化
@@ -71,9 +74,11 @@ public class ProductService {
     );
 
     public ProductService(ProductRepository productRepository,
-                          ProductImageRepository productImageRepository) {
+                          ProductImageRepository productImageRepository,
+                          AiIndexNotifier aiIndexNotifier) {
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
+        this.aiIndexNotifier = aiIndexNotifier;
     }
 
     /**
@@ -176,6 +181,8 @@ public class ProductService {
 
     /**
      * 商家创建商品
+     *
+     * 创建成功后异步通知 AI Service 更新向量索引
      */
     @Transactional
     public ProductMutationResponse createProduct(CurrentUser currentUser, CreateProductRequest request) {
@@ -225,11 +232,16 @@ public class ProductService {
         log.info("商品创建成功: productId={}, name={}, merchantId={}",
                 productId, request.name(), currentUser.userId());
 
+        // 异步通知 AI Service 更新向量索引
+        aiIndexNotifier.notifyProductCreated(productId, request.name());
+
         return new ProductMutationResponse(productId, "ON_SALE", "PENDING");
     }
 
     /**
      * 商家更新商品（PATCH 语义，只更新提供的字段）
+     *
+     * 更新成功后异步通知 AI Service 更新向量索引
      */
     @Transactional
     public ProductResponse updateProduct(CurrentUser currentUser, String productId, UpdateProductRequest request) {
@@ -239,6 +251,9 @@ public class ProductService {
         if (!product.getMerchantId().equals(currentUser.userId())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "无权修改此商品");
         }
+
+        // 记录更新前的名称，用于判断是否需要通知 AI
+        String oldName = product.getName();
 
         // PATCH 语义：只更新非 null 的字段
         if (request.name() != null) {
@@ -272,11 +287,21 @@ public class ProductService {
 
         log.info("商品更新成功: productId={}", productId);
 
+        // 如果名称、描述或标签有变化，异步通知 AI Service 更新向量索引
+        boolean nameChanged = request.name() != null && !request.name().equals(oldName);
+        boolean descChanged = request.description() != null;
+        boolean tagsChanged = request.tags() != null;
+        if (nameChanged || descChanged || tagsChanged) {
+            aiIndexNotifier.notifyProductUpdated(productId, product.getName());
+        }
+
         return toProductResponse(product, images);
     }
 
     /**
      * 商家下架商品（逻辑删除）
+     *
+     * 下架成功后异步通知 AI Service 删除向量索引
      */
     @Transactional
     public ProductMutationResponse offSale(CurrentUser currentUser, String productId) {
@@ -293,6 +318,9 @@ public class ProductService {
         productRepository.save(product);
 
         log.info("商品下架成功: productId={}", productId);
+
+        // 异步通知 AI Service 删除向量索引
+        aiIndexNotifier.notifyProductDeleted(productId, product.getName());
 
         return new ProductMutationResponse(productId, "OFF_SALE", "DELETE_PENDING");
     }
