@@ -15,17 +15,20 @@ docs/backend/test/
 ├── Upload模块测试报告.md               # Upload 模块测试报告
 ├── Behavior模块测试报告.md             # Behavior 模块测试报告
 ├── Admin模块测试报告.md                # Admin 模块测试报告
+├── Internal模块测试报告.md             # Internal 模块测试报告
 └── assets/
     ├── test-scripts/                  # 测试脚本
     │   ├── auth_ps1/                  #   Auth 模块 PowerShell 测试脚本
     │   ├── product_python/            #   Product 模块 Python 测试框架
     │   ├── order_python/              #   Order 模块 Python 测试框架
-    │   └── uba_python/                #   Upload/Behavior/Admin 模块 Python 测试框架
+    │   ├── uba_python/                #   Upload/Behavior/Admin 模块 Python 测试框架
+    │   └── internal_python/           #   Internal 模块 Python 测试框架
     └── test-results/                  # 测试结果（JSON 数据）
         ├── auth/                      #   Auth 模块测试结果
         ├── product/                   #   Product 模块测试结果
         ├── order/                     #   Order 模块测试结果
-        └── uba/                       #   Upload/Behavior/Admin 模块测试结果
+        ├── uba/                       #   Upload/Behavior/Admin 模块测试结果
+        └── internal/                  #   Internal 模块测试结果
 ```
 
 ---
@@ -41,7 +44,8 @@ docs/backend/test/
 | **Behavior** | Python | **7** | **100%** | 2026-06-08 |
 | **Admin** | Python | **10** | **100%** | 2026-06-08 |
 | **UBA 流程** | Python | **~30** | **100%** | 2026-06-08 |
-| **合计** | — | **~349** | **100%** | — |
+| **Internal** | Python | **20** | **100%** | 2026-06-08 |
+| **合计** | — | **~369** | **100%** | — |
 
 ---
 
@@ -91,6 +95,19 @@ python run_all_tests.py --upload
 python run_all_tests.py --behavior
 python run_all_tests.py --admin
 python run_all_tests.py --flow
+```
+
+### Internal 模块（Python）
+
+```bash
+cd assets\test-scripts\internal_python
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python run_all_tests.py
+
+# 跳过环境管理（后端已在运行）
+python run_all_tests.py --skip-env
 ```
 
 ---
@@ -155,6 +172,13 @@ python run_all_tests.py --flow
 | `04_uba_flow_test.py` | Upload/Behavior/Admin 完整流程测试 | 10 场景 ~30 断言 |
 | **合计** | | **~30** |
 
+### 8️⃣ Internal 模块
+
+| 测试文件 | 测试内容 | 断言数 |
+|---------|---------|:-----:|
+| `01_internal_ai_summary_test.py` | AI 摘要生成接口测试（含 Token 鉴权、商品存在性、摘要内容校验、批量查询、错误场景） | 20 |
+| **合计** | | **20** |
+
 ---
 
 ## 🧪 测试框架架构
@@ -197,6 +221,7 @@ run_all_tests.py          # 入口：环境管理 + 测试调度
 | `Upload模块测试报告.md` | Upload 模块详细测试报告 |
 | `Behavior模块测试报告.md` | Behavior 模块详细测试报告 |
 | `Admin模块测试报告.md` | Admin 模块详细测试报告 |
+| `Internal模块测试报告.md` | Internal 模块详细测试报告 |
 | `docs/工作过程记录/` | 各模块问题分析与修复历程 |
 
 ---
