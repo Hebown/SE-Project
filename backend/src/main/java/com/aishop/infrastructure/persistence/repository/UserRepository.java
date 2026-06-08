@@ -2,6 +2,7 @@ package com.aishop.infrastructure.persistence.repository;
 
 import com.aishop.infrastructure.persistence.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -15,6 +16,7 @@ import java.util.Optional;
  * - findByUserId(String): 根据业务主键查询用户
  * - existsByUsername(String): 检查用户名是否已存在（注册时校验）
  * - existsByPhone(String): 检查手机号是否已存在
+ * - findMaxUserIdNumeric: 查询数据库中最大的 userId 数字部分（用于初始化计数器）
  */
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
@@ -28,4 +30,9 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     boolean existsByUsername(String username);
 
     boolean existsByPhone(String phone);
+
+    // 查询数据库中最大的 userId 数字部分（用于初始化计数器）
+    // userId 格式为 m10001 或 u10001，SUBSTRING 去掉前缀字母后取数字部分
+    @Query("SELECT MAX(CAST(SUBSTRING(u.userId, 2) AS long)) FROM UserEntity u")
+    Long findMaxUserIdNumeric();
 }

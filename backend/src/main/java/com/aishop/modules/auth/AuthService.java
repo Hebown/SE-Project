@@ -12,6 +12,7 @@ import com.aishop.modules.auth.dto.LoginResponse;
 import com.aishop.modules.auth.dto.LogoutResponse;
 import com.aishop.modules.auth.dto.RegisterRequest;
 import com.aishop.modules.auth.dto.RegisterResponse;
+import com.aishop.modules.user.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 认证服务 — 处理注册、登录、登出
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * 1. 密码使用 BCrypt 哈希存储，绝不存明文
  * 2. 注册时同时创建 users 和 user_profiles 两条记录（事务保证）
  * 3. 登录成功返回双 Token（Access + Refresh）
- * 4. userId 生成规则：CUSTOMER → u + 数字，MERCHANT → m + 数字
+ * 4. userId 由 UserService 统一生成（CUSTOMER → u + 数字，MERCHANT → m + 数字）
  */
 @Service
 public class AuthService {
@@ -39,21 +39,18 @@ public class AuthService {
     private final UserProfileRepository userProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-
-    /**
-     * 简单的自增 ID 生成器（生产环境应使用分布式 ID 方案如 Snowflake）
-     * 初始值从数据库最大 ID 读取，这里简化处理
-     */
-    private final AtomicLong userIdCounter = new AtomicLong(10001);
+    private final UserService userService;
 
     public AuthService(UserRepository userRepository,
                        UserProfileRepository userProfileRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtTokenProvider jwtTokenProvider) {
+                       JwtTokenProvider jwtTokenProvider,
+                       UserService userService) {
         this.userRepository = userRepository;
         this.userProfileRepository = userProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userService = userService;
     }
 
     /**
@@ -68,7 +65,7 @@ public class AuthService {
      * 业务流程：
      * 1. 校验用户名是否已存在 → 重复则抛 DUPLICATE_RESOURCE
      * 2. 校验手机号是否已存在 → 重复则抛 DUPLICATE_RESOURCE
-     * 3. 生成 userId（u10002 / m10002 格式）
+     * 3. 通过 UserService 生成 userId（u10002 / m10002 格式）
      * 4. BCrypt 加密密码
      * 5. 创建 UserEntity 并保存
      * 6. 创建 UserProfileEntity（空画像）并保存
@@ -88,10 +85,9 @@ public class AuthService {
                     "手机号已注册: " + request.phone());
         }
 
-        // 3. 确定角色和 userId 前缀
+        // 3. 确定角色，并通过 UserService 生成 userId
         String role = (request.role() == null || request.role().isBlank()) ? "CUSTOMER" : request.role();
-        String prefix = "MERCHANT".equals(role) ? "m" : "u";
-        String userId = prefix + userIdCounter.getAndIncrement();
+        String userId = userService.generateNextUserId(role);
 
         // 4. BCrypt 加密密码
         String passwordHash = passwordEncoder.encode(request.password());
