@@ -3,8 +3,8 @@
 > **测试时间**: 2026-06-07 11:34:36 ~ 11:34:38  
 > **测试环境**: Docker PostgreSQL (ai-shop-postgres) + Spring Boot Backend (localhost:8080)  
 > **测试工具**: PowerShell 脚本 (Windows) + curl  
-> **测试脚本位置**: `backend/test/assets/test-scripts/auth/`  
-> **测试结果位置**: `backend/test/assets/test-results/auth/`
+> **测试脚本位置**: `docs/backend/test/assets/test-scripts/auth_ps1/`  
+> **测试结果位置**: `docs/backend/test/assets/test-results/auth/`
 
 ---
 
@@ -38,21 +38,21 @@
 ### 2.1 测试脚本架构
 
 ```
-backend/test/assets/
+docs/backend/test/assets/
 ├── test-scripts/
-│   └── auth/                          # Auth 模块测试脚本
-│       ├── 01_register_test.ps1       # 注册接口测试（5 个用例）
-│       ├── 02_login_test.ps1          # 登录接口测试（6 个用例）
-│       ├── 03_logout_test.ps1         # 登出接口测试（4 个用例）
-│       ├── 04_auth_flow_test.ps1      # 完整业务流程测试（38 个用例）
-│       └── run_all_tests.ps1          # 一键运行所有测试
+│   └── auth_ps1/                       # Auth 模块测试脚本（PowerShell）
+│       ├── 01_register_test.ps1        # 注册接口测试（5 个用例）
+│       ├── 02_login_test.ps1           # 登录接口测试（6 个用例）
+│       ├── 03_logout_test.ps1          # 登出接口测试（4 个用例）
+│       ├── 04_auth_flow_test.ps1       # 完整业务流程测试（38 个用例）
+│       └── run_all_tests.ps1           # 一键运行所有测试
 └── test-results/
-    └── auth/                          # Auth 模块测试结果
-        ├── all_tests_summary.json     # 汇总结果（JSON）
-        ├── 01_register_result.json    # 注册测试结果
-        ├── 02_login_result.json       # 登录测试结果
-        ├── 03_logout_result.json      # 登出测试结果
-        └── 04_auth_flow_result.json   # 业务流程测试结果
+    └── auth/                           # Auth 模块测试结果
+        ├── all_tests_summary.json      # 汇总结果（JSON）
+        ├── 01_register_result.json     # 注册测试结果
+        ├── 02_login_result.json        # 登录测试结果
+        ├── 03_logout_result.json       # 登出测试结果
+        └── 04_auth_flow_result.json    # 业务流程测试结果
 ```
 
 ### 2.2 注册测试 (`01_register_test.ps1`)
@@ -363,5 +363,5 @@ docker exec ai-shop-postgres psql -U ai_shop -d ai_shop -c "SELECT COUNT(*) as t
 ---
 
 *报告生成时间: 2026-06-07 11:34:38*  
-*测试脚本维护位置: `backend/test/assets/test-scripts/auth/`*  
-*测试结果存储位置: `backend/test/assets/test-results/auth/`*
+*测试脚本维护位置: `docs/backend/test/assets/test-scripts/auth_ps1/`*  
+*测试结果存储位置: `docs/backend/test/assets/test-results/auth/`*
